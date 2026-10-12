@@ -1,57 +1,35 @@
-ClaimCheck AI (HealthClaimBERT) 
+# ClaimCheck AI — Project Wiki
+## 1. Problem & Purpose
 
-1. Project Overview & Problem Solved
-The Problem
+False health advice spreads quickly across social media and messaging apps, leading to dangerous self-medication and vaccine hesitancy. Most fact-checking is either too slow or acts like a black box without evidence.
 
-Health misinformation spreads rapidly on social media, WhatsApp groups, blogs, and video platforms. False claims about cancer cures, vaccines, diet trends, and viral outbreaks can cause real physical harm.
+ClaimCheck AI is an open-source clinical NLP tool that detects medical misinformation in text, web articles, screenshots, and video transcripts. It combines an ensemble of biomedical transformer models (PubMedBERT, BioLinkBERT, RoBERTa) with live peer-reviewed evidence from the NCBI PubMed API.
 
-Most existing fact-checking tools have two main issues:
+## 2. Core Features
+Multi-Model Consensus: Evaluates claims across multiple clinical models to show agreement and confidence.
+Explainable AI (XAI): Highlights misleading trigger words and color-codes full web articles in a visual heatmap.
+Live Evidence Search: Queries NCBI PubMed and Google Fact Check for matching scientific papers and DOI links.
+Multimodal Scanner: Audits text extracted from social media images and YouTube transcripts with clickable timestamp links.
+3. Features Not Working & Current Limits
 
-They are too slow: Human fact-checkers take hours or days to write debunking articles.
-They are black boxes: Simple AI checkers just say "True" or "False" without showing the user scientific studies or explaining why the decision was made.
-The Solution
+Direct YouTube Link Scraping on Cloud Servers:
 
-ClaimCheck AI is an open-source clinical natural language processing (NLP) system. It gives real-time, explainable risk assessments for health claims found in text, web articles, screenshots, and video transcripts.
+Issue: Pasting a YouTube link on the cloud website often fails with a bot-detection or SSL error.
+Why: YouTube blocks cloud hosting IPs (Hugging Face / AWS), and many creators turn off subtitles completely.
+Workaround: Use the "Paste Transcript" tab, click "Load COVID News Sample", or use the "AI Fallback" button.
 
-Instead of relying on a single AI model, it runs an ensemble of biomedical transformer models (fine-tuned on clinical literature like PubMedBERT and BioLinkBERT) alongside live scientific retrieval from NCBI PubMed and Google Fact Check.
+No Direct Audio File Upload (Whisper):
 
-2. Core Features (How It Works)
-Multi-Model Consensus: Every claim is evaluated by multiple models at the same time. The app shows how many models agreed and gives an overall confidence score.
-Explainability (XAI):
-Word-Level Attribution: Highlights the exact trigger words that made a claim look suspicious.
-Article Heatmap: Colors full articles sentence-by-sentence (Green = Reliable, Red = Flagged, Yellow = Inconclusive).
-Live Evidence Retrieval: Automatically queries the NCBI PubMed API to find peer-reviewed studies and DOI links matching the claim.
-Domain Trust Scoring: Checks if an article comes from an established health organization (CDC, WHO, Mayo Clinic, NIH) or an unverified blog.
-Multimodal Ingestion:
-Image / Screenshot OCR: Extracts text from social media flyers or WhatsApp screenshots.
-Video Auditing: Splits video dialogue into timestamped chunks with clickable jump links (▶ 01:15) and generates an exportable PDF report.
-3. Features Not Working or Current Limitations
+Cannot upload raw .mp3 or .mp4 files for speech-to-text due to CPU memory limits on the free cloud tier. It requires text transcripts.
 
-Here is an honest breakdown of the features that are currently not working, partially working, or have known bottlenecks in the web application:
+Backend Server OCR:
 
-1. Direct YouTube Auto-Fetch on Cloud Servers (Hugging Face)
-What is not working: When you paste a YouTube link on the cloud website (modear-healthclaimbert.hf.space) and click "Audit Video", it often fails with an SSL/network error or bot detection error.
-Why this happens: YouTube actively blocks cloud datacenter IP addresses (like Hugging Face and AWS) to prevent automated scraping. In addition, many video creators turn off closed captions completely, meaning no subtitles exist on YouTube's servers to download.
-Current status / Workaround:
-Direct URL scraping works reliably on a personal computer (residential IP), but fails on the cloud server.
-Workaround built into the app: Use the "Paste Transcript / Subtitles" tab, click "Load COVID News Sample", or click the "Auto-Audit Spoken Claims (AI Fallback)" button.
-2. No Direct Audio/Video File Upload (Whisper Speech-to-Text)
-What is not working: The app cannot currently accept raw .mp3, .wav, or .mp4 video files to transcribe speech from scratch.
-Why: Running large Speech-to-Text models (like OpenAI Whisper) on a free-tier CPU server causes the app to run out of memory or take several minutes per video.
-Current status: The app currently audits text transcripts rather than raw audio streams.
-3. Server-Side PyTesseract OCR on Cloud Linux Containers
-What is not working: On some cloud deployments, backend Python pytesseract can fail if the Linux system package (tesseract-ocr) is not installed in the Docker container.
-Why: Python's pytesseract library is only a wrapper; it requires the underlying C++ Tesseract engine installed on the operating system.
-Current status / Workaround: We added an In-Browser OCR widget (Tesseract.js) that runs 100% inside your web browser using JavaScript, completely bypassing the server limitation.
-4. Slowness on Very Long Articles (CPU Limitation)
-What is not working / Slow: If a user pastes a massive 5,000-word article, processing every sentence through 4 transformer models on a free CPU can take over 60 seconds or cause a browser timeout.
-Why: Hugging Face Spaces free tier uses basic shared CPUs without a dedicated GPU.
-Current status / Workaround: We added batch processing and capped article audits to the top 25–30 sentences with deduplication so the app finishes in under 5 seconds.
-5. PubMed & Google Fact Check API Rate Limits
-What can fail: Occasionally, the "PubMed Scientific Literature" or "Google Fact Check" cards show no results or take a few seconds to load.
-Why: These depend on free external public APIs (NCBI E-utilities and Google Tools). If their servers are busy or rate-limit the request, the API calls fail silently without crashing the app.
-Current status: The AI classification still works even if the external literature search returns empty.
-6. Edge Cases with Brand New Medical Discoveries
-Limitation: If a medical discovery happened very recently (after the models were trained), the static neural network weights might not know about it.
-Current status / Workaround: We added an "Inconclusive / Gray Area" band (45%–55% confidence) so the system does not give an overconfident True/False on uncertain claims.
-4. Technology Stack
+Server-side Python pytesseract can fail on cloud Linux containers if system packages are missing. The app includes an In-Browser OCR (Tesseract.js) tool to bypass this.
+
+External API Timeouts:
+
+Live PubMed and Google Fact Check searches can occasionally be slow or return empty results due to public API rate limits.
+
+Article Length Capped for Speed:
+
+Long articles (over 1,000 words) take too long on free CPUs, so analysis is limited to the top 30 key sentences to prevent timeouts.
